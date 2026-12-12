@@ -141,36 +141,62 @@ minimize.Activated:Connect(function()
 end)
 
 top.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-        local startInput = input
-        local startPosition = main.Position
-        local startPoint = input.Position
-        local moveConnection
-        local endConnection
-
-        moveConnection = UserInputService.InputChanged:Connect(function(changed)
-            if changed.UserInputType == Enum.UserInputType.MouseMovement
-                or changed.UserInputType == Enum.UserInputType.Touch then
-                local delta = changed.Position - startPoint
-                main.Position = UDim2.new(
-                    startPosition.X.Scale,
-                    startPosition.X.Offset + delta.X,
-                    startPosition.Y.Scale,
-                    startPosition.Y.Offset + delta.Y
-                )
-            end
-        end)
-
-        endConnection = UserInputService.InputEnded:Connect(function(ended)
-            if ended == startInput then
-                if moveConnection then moveConnection:Disconnect() end
-                if endConnection then endConnection:Disconnect() end
-            end
-        end)
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch
+    if not isMouse and not isTouch then
+        return
     end
+
+    if minimized then
+        minimized = false
+        main.Size = UDim2.fromOffset(238, 190)
+        minimize.Visible = true
+        for _, child in ipairs(main:GetChildren()) do
+            if child ~= top and child ~= outline and child ~= minimize then
+                if child:IsA("GuiObject") then
+                    child.Visible = true
+                end
+            end
+        end
+        title.Text = "BLUE TRENCHES"
+        return
+    end
+
+    local startPosition = main.Position
+    local startPoint = input.Position
+    local moveConnection
+    local endConnection
+
+    moveConnection = UserInputService.InputChanged:Connect(function(changed)
+        if changed.UserInputType ~= input.UserInputType then
+            return
+        end
+
+        local delta = changed.Position - startPoint
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end)
+
+    endConnection = UserInputService.InputEnded:Connect(function(ended)
+        if ended.UserInputType == input.UserInputType then
+            if moveConnection then moveConnection:Disconnect() end
+            if endConnection then endConnection:Disconnect() end
+        end
+    end)
 end)
 
 close.Activated:Connect(function()
-    gui:Destroy()
+    gui.Enabled = false
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed or input.KeyCode ~= Enum.KeyCode.RightShift then
+        return
+    end
+
+    gui.Enabled = not gui.Enabled
 end)
